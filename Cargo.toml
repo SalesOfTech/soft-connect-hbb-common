@@ -9,6 +9,8 @@ edition = "2018"
 [features]
 default = []
 webrtc = ["dep:webrtc"]
+soft-connect-support = []
+soft-connect-operator = []
 
 [dependencies]
 # new flexi_logger failed on rustc 1.75

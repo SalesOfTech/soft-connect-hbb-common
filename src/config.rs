@@ -19,6 +19,12 @@ use serde_json;
 use sodiumoxide::base64;
 use sodiumoxide::crypto::sign;
 
+#[cfg(all(
+    feature = "soft-connect-support",
+    feature = "soft-connect-operator"
+))]
+compile_error!("SOFT.Connect.Desk support and operator roles are mutually exclusive");
+
 mod permanent_password;
 
 pub use permanent_password::{
@@ -69,18 +75,32 @@ lazy_static::lazy_static! {
     static ref ONLINE: Mutex<HashMap<String, i64>> = Default::default();
     pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("".to_owned());
     pub static ref EXE_RENDEZVOUS_SERVER: RwLock<String> = Default::default();
-    pub static ref APP_NAME: RwLock<String> = RwLock::new("RustDesk".to_owned());
+    pub static ref APP_NAME: RwLock<String> = RwLock::new("SOFT.Connect.Desk".to_owned());
     static ref KEY_PAIR: Mutex<Option<KeyPair>> = Default::default();
     static ref USER_DEFAULT_CONFIG: RwLock<(UserDefaultConfig, Instant)> = RwLock::new((UserDefaultConfig::load(), Instant::now()));
     pub static ref NEW_STORED_PEER_CONFIG: Mutex<HashSet<String>> = Default::default();
     pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
-    pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
+    pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([
+        ("key".to_owned(), "Q0N7VwI86N+ramnJhoM31iaNjtYGrrtnusaklj74Co8=".to_owned()),
+        ("approve-mode".to_owned(), "both".to_owned()),
+        ("verification-method".to_owned(), "use-both-passwords".to_owned()),
+        ("allow-auto-update".to_owned(), "N".to_owned()),
+    ]));
     pub static ref DEFAULT_DISPLAY_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
     pub static ref OVERWRITE_DISPLAY_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
     pub static ref DEFAULT_LOCAL_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
     pub static ref OVERWRITE_LOCAL_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
-    pub static ref HARD_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
-    pub static ref BUILTIN_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
+    pub static ref HARD_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new({
+        let mut settings = HashMap::new();
+        #[cfg(feature = "soft-connect-support")]
+        settings.insert("conn-type".to_owned(), "incoming".to_owned());
+        settings
+    });
+    pub static ref BUILTIN_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([
+        ("hide-server-settings".to_owned(), "Y".to_owned()),
+        ("hide-proxy-settings".to_owned(), "Y".to_owned()),
+        ("hide-powered-by-me".to_owned(), "Y".to_owned()),
+    ]));
 }
 
 #[cfg(target_os = "android")]
@@ -117,8 +137,13 @@ const CHARS: &[char] = &[
     'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 ];
 
-pub const RENDEZVOUS_SERVERS: &[&str] = &["rs-ny.rustdesk.com"];
-pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";
+// Prefer the local public endpoint, then its direct IP, then the Germany proxy.
+pub const RENDEZVOUS_SERVERS: &[&str] = &[
+    "desk.salesof.tech",
+    "95.105.66.180",
+    "desk.salesoftech.com",
+];
+pub const RS_PUB_KEY: &str = "Q0N7VwI86N+ramnJhoM31iaNjtYGrrtnusaklj74Co8=";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;
 pub const RELAY_PORT: i32 = 21117;
