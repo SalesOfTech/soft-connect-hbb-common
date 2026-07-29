@@ -137,12 +137,11 @@ const CHARS: &[char] = &[
     'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 ];
 
-// Prefer the primary endpoint, then its direct IP.
-// desk.salesoftech.com is a web mirror and must not be used as a rendezvous
-// endpoint until it has an independent hbbs/hbbr deployment.
+// Prefer the primary endpoint, then its direct IP, then the European proxy.
 pub const RENDEZVOUS_SERVERS: &[&str] = &[
     "desk.salesof.tech",
     "95.105.66.180",
+    "desk.salesoftech.com",
 ];
 pub const RS_PUB_KEY: &str = "Q0N7VwI86N+ramnJhoM31iaNjtYGrrtnusaklj74Co8=";
 
