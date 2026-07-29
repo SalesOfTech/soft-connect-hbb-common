@@ -227,16 +227,36 @@ pub fn get_version_from_url(url: &str) -> String {
 
 pub fn gen_version() {
     println!("cargo:rerun-if-changed=Cargo.toml");
+    println!("cargo:rerun-if-env-changed=GITHUB_REF_NAME");
+    println!("cargo:rerun-if-env-changed=GITHUB_REF_TYPE");
+    println!("cargo:rerun-if-env-changed=SOFT_CONNECT_BUILD_VERSION");
     use std::io::prelude::*;
     let mut file = File::create("./src/version.rs").unwrap();
+    let mut package_version = String::new();
     for line in read_lines("Cargo.toml").unwrap().flatten() {
         let ab: Vec<&str> = line.split('=').map(|x| x.trim()).collect();
         if ab.len() == 2 && ab[0] == "version" {
-            file.write_all(format!("pub const VERSION: &str = {};\n", ab[1]).as_bytes())
-                .ok();
+            package_version = ab[1].trim_matches('"').to_owned();
             break;
         }
     }
+    let github_tag_version = std::env::var("GITHUB_REF_TYPE")
+        .ok()
+        .filter(|kind| kind == "tag")
+        .and_then(|_| std::env::var("GITHUB_REF_NAME").ok());
+    let requested_version = std::env::var("SOFT_CONNECT_BUILD_VERSION")
+        .ok()
+        .or(github_tag_version)
+        .map(|version| version.trim_start_matches('v').to_owned())
+        .filter(|version| {
+            !version.is_empty()
+                && version
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+        })
+        .unwrap_or(package_version);
+    file.write_all(format!("pub const VERSION: &str = {:?};\n", requested_version).as_bytes())
+        .ok();
     // generate build date
     let build_date = format!("{}", chrono::Local::now().format("%Y-%m-%d %H:%M"));
     file.write_all(
